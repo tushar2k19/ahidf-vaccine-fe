@@ -777,7 +777,7 @@ export default {
       }
       
       this.error = ''
-      this.$router.replace('/dashboard')
+      this.$router.replace('/forms')
     },
     signinFailed: function (error) {
       this.error = (error.response && error.response.data && error.response.data.error) || ''

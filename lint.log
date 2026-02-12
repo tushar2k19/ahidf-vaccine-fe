@@ -1,0 +1,76 @@
+yarn run v1.22.22
+$ eslint --ext .js,.vue src test/unit test/e2e/specs
+warning Cannot find a suitable global folder. Tried these: "/usr/local, /usr/local/share/.yarn"
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/App.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/backend/axios/index1.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/dashboard/charts/BarChart.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/dashboard/charts/PieChart.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/dashboard/Dashboard.vue
+    1:1   warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+  169:25  error    Multiple spaces found before '// Blue'                        no-multi-spaces
+  171:25  error    Multiple spaces found before '// Green'                       no-multi-spaces
+  172:25  error    Multiple spaces found before '// Yellow/Oran...'              no-multi-spaces
+  173:25  error    Multiple spaces found before '// Red'                         no-multi-spaces
+  276:33  error    Arrow function should not return assignment                   no-return-assign
+  297:13  warning  'avgBruc' is assigned a value but never used                  no-unused-vars
+  302:9   error    'avgBrucellosis' is not defined                               no-undef
+  323:29  error    Arrow function should not return assignment                   no-return-assign
+  325:31  error    Arrow function should not return assignment                   no-return-assign
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/dashboard/DashboardCard.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/dashboard/mockData.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/Forms.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/LivestockSummary.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/Reports.vue
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/components/Signin.vue
+    1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+  699:8  warning  'CryptoJS' is defined but never used                          no-unused-vars
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/directives/clickOutside.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/main.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/router/index.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/services/BackendHealthService.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/src/store/index.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/test/unit/specs/HelloWorld.spec.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+  4:1  error    'describe' is not defined                                     no-undef
+  5:3  error    'it' is not defined                                           no-undef
+  8:5  error    'expect' is not defined                                       no-undef
+
+/home/tushar/Desktop/project/AHIDF_vaccine/frontend/test/e2e/specs/test.js
+  1:1  warning  Definition for rule 'vue/no-unused-components' was not found  vue/no-unused-components
+
+✖ 31 problems (11 errors, 20 warnings)
+  4 errors, 0 warnings potentially fixable with the `--fix` option.
+
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.

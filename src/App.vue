@@ -1,5 +1,12 @@
 <template>
-  <div id="app">
+  <div id="app" :class="{ 'app-full-width': $route.name === 'Dashboard' }">
+    <nav v-if="isAuthenticated" class="app-nav">
+      <router-link to="/dashboard">Dashboard</router-link>
+      <router-link to="/forms">Forms</router-link>
+      <router-link to="/reports">Reports</router-link>
+      <router-link to="/livestock-summary">Livestock Summary</router-link>
+      <a href="#" @click.prevent="signOut" class="nav-signout">Sign out</a>
+    </nav>
     <router-view />
   </div>
 </template>
@@ -48,6 +55,11 @@ export default {
         localStorage.removeItem('jwt_access')
         return false
       }
+    },
+    signOut() {
+      localStorage.removeItem('jwt_access')
+      this.isAuthenticated = false
+      this.$router.push('/login')
     }
   }
 }
@@ -142,6 +154,26 @@ li {
   margin: 0.3em 0;
 }
 
+.app-nav {
+  background: #1a73e8;
+  padding: 10px 24px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.app-nav a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 500;
+}
+.app-nav a.router-link-active {
+  text-decoration: underline;
+}
+.app-nav .nav-signout {
+  margin-left: auto;
+  cursor: pointer;
+}
+
 #app {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -149,6 +181,16 @@ li {
   color: #1a1a1a;
   background-color: #f8fafc;
   min-height: 100vh;
+}
+
+/* Dashboard uses full viewport width (overrides main.css max-width and grid) */
+#app.app-full-width {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow-x: hidden;
 }
 
 .content-wrapper {

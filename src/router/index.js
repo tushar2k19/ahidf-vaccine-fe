@@ -2,7 +2,10 @@ import Vue from 'vue'
 import Router from 'vue-router'
 // import Home from '../components/Home.vue'
 import Signin from '../components/Signin.vue'
-
+import Forms from '../components/Forms.vue'
+import Reports from '../components/Reports.vue'
+import LivestockSummary from '../components/LivestockSummary.vue'
+import Dashboard from '../components/Dashboard.vue'
 
 Vue.use(Router)
 
@@ -11,8 +14,30 @@ const router = new Router({
   routes: [
     {
       path: '/',
-      // name: 'Home',
-      // component: Home,
+      redirect: '/dashboard'
+    },
+    {
+      path: '/dashboard',
+      name: 'Dashboard',
+      component: Dashboard,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/forms',
+      name: 'Forms',
+      component: Forms,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/reports',
+      name: 'Reports',
+      component: Reports,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/livestock-summary',
+      name: 'LivestockSummary',
+      component: LivestockSummary,
       meta: { requiresAuth: true }
     },
     {
@@ -46,7 +71,7 @@ router.beforeEach((to, from, next) => {
     }
   } else if (to.name === 'Signin') {
     if (isAuthenticated) {
-      next({ name: 'Dashboard' })    // Dashboard component is not built, we will build it later
+      next({ name: 'Dashboard' })
     } else {
       next()
     }
