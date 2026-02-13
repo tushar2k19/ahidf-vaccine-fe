@@ -1,9 +1,24 @@
 <template>
   <div class="forms-page">
-    <div class="forms-container">
+    <!-- Background layer: gradient + floating shapes -->
+    <div class="forms-bg" aria-hidden="true">
+      <div class="forms-bg-shape forms-bg-shape-1"></div>
+      <div class="forms-bg-shape forms-bg-shape-2"></div>
+      <div class="forms-bg-shape forms-bg-shape-3"></div>
+      <div class="forms-bg-shape forms-bg-shape-4"></div>
+      <div class="forms-bg-shape forms-bg-shape-5"></div>
+      <div class="forms-bg-shape forms-bg-shape-6"></div>
+    </div>
+
+    <!-- Title and progress over background (like Dashboard) -->
+    <div class="forms-header">
       <h1 class="forms-title">Vaccine Demand Questionnaire</h1>
       <p class="section-progress">Section {{ currentSection + 1 }} of {{ sections.length }}</p>
+    </div>
 
+    <div class="forms-container">
+      <!-- Scrollable form content for long sections (4/5) -->
+      <div class="forms-card-inner">
       <!-- Section 1: Hospital and Officer information -->
       <div v-show="currentSection === 0" class="form-section">
         <h2>Hospital and Officer information</h2>
@@ -156,6 +171,7 @@
         <button v-if="currentSection === sections.length - 1" type="button" class="btn btn-primary" :disabled="submitting" @click="submitForm">
           {{ submitting ? 'Submitting...' : 'Submit' }}
         </button>
+      </div>
       </div>
     </div>
   </div>
@@ -367,86 +383,380 @@ export default {
 </script>
 
 <style scoped>
+/* ============================================================
+   FORMS PAGE – Layout, background, typography (Dashboard-consistent)
+   ============================================================ */
+
 .forms-page {
-  padding: 24px;
-  max-width: 640px;
-  margin: 0 auto;
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  padding: 24px 24px 48px;
+  margin: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  background: linear-gradient(-45deg, #f0f4f8 0%, #e2e8f0 25%, #f8fafc 50%, #f1f5f9 75%, #e8eef4 100%);
+  background-size: 400% 400%;
+  animation: formsGradientShift 14s ease infinite;
 }
-.forms-container {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+
+.forms-page *,
+.forms-page *::before,
+.forms-page *::after {
+  box-sizing: border-box;
 }
+
+@keyframes formsGradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Background floating shapes (Signin-inspired, subtle) */
+.forms-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.forms-bg-shape {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(46, 125, 50, 0.12);
+  backdrop-filter: blur(2px);
+  animation: formsFloatShape 22s ease-in-out infinite;
+  box-shadow: 0 0 40px rgba(46, 125, 50, 0.08);
+}
+
+.forms-bg-shape-1 {
+  width: 120px;
+  height: 120px;
+  top: 12%;
+  left: 8%;
+  animation-delay: 0s;
+  animation-duration: 28s;
+}
+.forms-bg-shape-2 {
+  width: 80px;
+  height: 80px;
+  top: 55%;
+  right: 12%;
+  animation-delay: -6s;
+  animation-duration: 24s;
+}
+.forms-bg-shape-3 {
+  width: 100px;
+  height: 100px;
+  top: 35%;
+  right: 25%;
+  animation-delay: -12s;
+  animation-duration: 26s;
+}
+.forms-bg-shape-4 {
+  width: 60px;
+  height: 60px;
+  top: 75%;
+  left: 18%;
+  animation-delay: -4s;
+  animation-duration: 20s;
+}
+.forms-bg-shape-5 {
+  width: 90px;
+  height: 90px;
+  top: 8%;
+  right: 15%;
+  animation-delay: -8s;
+  animation-duration: 30s;
+}
+.forms-bg-shape-6 {
+  width: 70px;
+  height: 70px;
+  top: 65%;
+  left: 5%;
+  animation-delay: -10s;
+  animation-duration: 25s;
+}
+
+@keyframes formsFloatShape {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+  25% { transform: translate(15px, -20px) scale(1.05); opacity: 0.85; }
+  50% { transform: translate(-10px, 10px) scale(0.95); opacity: 0.7; }
+  75% { transform: translate(-20px, -15px) scale(1.02); opacity: 0.9; }
+}
+
+/* Header: title and progress over background (like Dashboard) */
+.forms-header {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 24px;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .forms-title {
-  margin: 0 0 8px 0;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+  line-height: 1.2;
 }
+
 .section-progress {
-  color: #666;
-  margin-bottom: 20px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  color: #64748b;
+  margin: 0;
+  font-weight: 500;
 }
+
+/* Form container (card): glassmorphism, scrollable inner */
+.forms-container {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  padding: 0;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.06),
+    0 10px 30px -10px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  animation: formsCardEntrance 0.5s ease-out;
+}
+
+@keyframes formsCardEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scrollable inner area for long sections (4/5) */
+.forms-card-inner {
+  max-height: min(75vh, 680px);
+  overflow-y: auto;
+  padding: 28px 32px 32px;
+  scroll-behavior: smooth;
+}
+
+.forms-card-inner::-webkit-scrollbar {
+  width: 8px;
+}
+
+.forms-card-inner::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.forms-card-inner::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.forms-card-inner::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Section and typography */
+.form-section {
+  animation: formsSectionFade 0.35s ease-out;
+}
+
+@keyframes formsSectionFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .form-section h2 {
-  font-size: 1.1rem;
-  margin-bottom: 16px;
-  color: #333;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #e2e8f0;
 }
+
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
+
 .form-group label {
   display: block;
-  margin-bottom: 4px;
-  font-weight: 500;
-  color: #333;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #334155;
 }
+
 .required {
-  color: #c00;
+  color: #dc2626;
 }
+
+/* ============================================================
+   Form controls: inputs, select, textarea (world-class)
+   ============================================================ */
+
 .form-group input,
 .form-group select,
 .form-group textarea {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  padding: 12px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
   font-size: 1rem;
+  color: #1e293b;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #94a3b8;
+}
+
+.form-group input:hover,
+.form-group select:hover,
+.form-group textarea:hover {
+  border-color: #cbd5e1;
+  background: #fafbfd;
+}
+
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #1a73e8;
+  border-color: #2E7D32;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18);
+  background: #fff;
 }
+
+.form-group select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 20px;
+  padding-right: 44px;
+}
+
+.form-group textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+/* Validation message */
 .validation-error {
-  color: #c00;
-  margin: 12px 0;
-  font-size: 0.9rem;
+  color: #b91c1c;
+  margin: 16px 0;
+  font-size: 0.95rem;
+  padding: 12px 16px;
+  background: #fef2f2;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
 }
+
+/* ============================================================
+   Buttons (Signin-style: gradient, shadow, hover)
+   ============================================================ */
+
 .form-actions {
-  margin-top: 24px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
   display: flex;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
 }
+
 .btn {
-  padding: 10px 20px;
-  border-radius: 4px;
+  padding: 12px 24px;
+  border-radius: 10px;
   font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
   border: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+
 .btn-primary {
-  background: #1a73e8;
+  background: linear-gradient(135deg, #2E7D32, #388E3C);
   color: #fff;
+  box-shadow: 0 4px 14px rgba(46, 125, 50, 0.35);
 }
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(46, 125, 50, 0.4);
+}
+
+.btn-primary:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.35);
+}
+
 .btn-primary:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: not-allowed;
+  transform: none;
 }
+
 .btn-secondary {
-  background: #e0e0e0;
-  color: #333;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1.5px solid #e2e8f0;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.btn-secondary:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .forms-page {
+    padding: 16px 16px 32px;
+  }
+  .forms-header {
+    margin-bottom: 20px;
+  }
+  .forms-title {
+    font-size: 1.5rem;
+  }
+  .forms-container {
+    border-radius: 16px;
+  }
+  .forms-card-inner {
+    max-height: min(70vh, 520px);
+    padding: 20px 20px 24px;
+  }
+  .form-section h2 {
+    font-size: 1.1rem;
+  }
+  .form-actions {
+    flex-direction: column;
+  }
+  .btn {
+    width: 100%;
+  }
 }
 </style>

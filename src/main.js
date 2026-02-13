@@ -8,6 +8,7 @@ import store from './store'
 import {securedAxiosInstance, plainAxiosInstance} from './backend/axios/index1'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
+import './assets/content-pages.css'
 // import ActionCable from 'actioncable'
 // window.ActionCable = ActionCable
 
