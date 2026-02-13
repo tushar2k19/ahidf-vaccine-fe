@@ -1,60 +1,57 @@
 <template>
   <div class="dashboard-page">
-    <!-- ========== STICKY HEADER ========== -->
-    <header class="dash-header">
-      <div class="dash-header-inner">
-        <div class="dash-header-left">
-          <h1 class="dash-title">Vaccine Demand Dashboard</h1>
-          <p class="dash-subtitle">Executive Analytics &amp; Insights</p>
+    <!-- ========== MAIN DASHBOARD CONTENT ========== -->
+    <div class="dash-content">
+      <!-- Page title row: heading left, filter button right -->
+      <div class="dash-title-row">
+        <div class="dash-title-left">
+          <h1 class="dash-page-title">Vaccine Demand Dashboard</h1>
+          <p class="dash-page-subtitle">Executive Analytics &amp; Insights</p>
         </div>
-        <div class="dash-header-center">
-          <div class="view-toggle">
-            <button
-              :class="['toggle-btn', { active: dataSource === 'form' }]"
-              @click="dataSource = 'form'"
-            >By Form Data</button>
-            <button
-              :class="['toggle-btn', { active: dataSource === 'excel' }]"
-              @click="dataSource = 'excel'"
-            >By Excel Data</button>
-          </div>
-        </div>
-        <div class="dash-header-right">
-          <template v-if="dataSource === 'form'">
-            <button
-              class="header-btn header-btn-refresh"
-              :disabled="refreshing"
-              @click="refreshData"
-            >
-              <span class="btn-icon">&#8635;</span>
-              <span v-if="refreshing">Refreshing...</span>
-              <span v-else>Refresh</span>
-            </button>
-          </template>
-          <template v-else>
-            <div class="excel-upload-group">
-              <select class="header-select" disabled>
-                <option>Select Excel file</option>
-              </select>
-              <button class="header-btn header-btn-upload" disabled>Upload Excel</button>
+        <div class="dash-filter-wrap" v-click-outside="closeFilterPopover">
+          <button
+            type="button"
+            class="dash-filter-btn"
+            :class="{ active: filterPopoverOpen }"
+            :aria-expanded="filterPopoverOpen"
+            aria-label="Filters"
+            @click="filterPopoverOpen = !filterPopoverOpen"
+          >
+            <svg class="dash-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 6h16M4 12h10M4 18h6" stroke-linecap="round"/>
+            </svg>
+            <span class="dash-filter-label">{{ selectedStates.length > 0 ? `Filter (${selectedStates.length})` : 'Filter' }}</span>
+          </button>
+          <transition name="filter-popover">
+            <div v-if="filterPopoverOpen" class="dash-filter-popover">
+              <div class="filter-popover-header">
+                <span class="filter-popover-label">State/UT</span>
+                <button type="button" class="filter-popover-clear" @click="selectedStates = []">Clear all</button>
+              </div>
+              <div class="filter-popover-all">
+                <label class="filter-checkbox-label">
+                  <input
+                    ref="allStatesCheckbox"
+                    type="checkbox"
+                    :checked="isAllStatesSelected"
+                    :indeterminate.prop="isSomeStatesSelected"
+                    @change="onAllStatesChange"
+                  >
+                  <span>All states</span>
+                </label>
+              </div>
+              <div class="filter-popover-list">
+                <label v-for="s in stateOptions" :key="s.id" class="filter-checkbox-label">
+                  <input type="checkbox" :checked="selectedStates.includes(Number(s.id))" :value="s.id" @change="onStateToggle(s.id)">
+                  <span>{{ s.name }}</span>
+                </label>
+              </div>
+              <p v-if="selectedStates.length > 0" class="filter-popover-summary">{{ selectedStates.length }} state(s) selected</p>
             </div>
-          </template>
+          </transition>
         </div>
       </div>
-    </header>
 
-    <!-- ========== EXCEL PLACEHOLDER ========== -->
-    <div v-if="dataSource === 'excel'" class="excel-placeholder">
-      <div class="placeholder-card">
-        <div class="placeholder-icon">&#128202;</div>
-        <h2>Excel / Census Data View</h2>
-        <p>This view will display analytics from uploaded Excel or census data.<br/>The backend census import API is under development.</p>
-        <span class="placeholder-badge">Coming Soon</span>
-      </div>
-    </div>
-
-    <!-- ========== FORM DATA VIEW ========== -->
-    <div v-else class="dash-content">
       <!-- Loading overlay -->
       <div v-if="loading" class="dash-loading">
         <div class="spinner"></div>
@@ -96,21 +93,6 @@
             <div class="kpi-value">{{ kpis.stateCount }}</div>
             <div class="kpi-unit">Regions</div>
           </div>
-        </section>
-
-        <!-- ===== FILTERS ===== -->
-        <section class="filters-section">
-          <DashboardCard title="Filters">
-            <div class="filters-row">
-              <div class="filter-group">
-                <label class="filter-label">State/UT</label>
-                <select v-model="selectedState" class="filter-select">
-                  <option value="">All</option>
-                  <option v-for="s in stateOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-                </select>
-              </div>
-            </div>
-          </DashboardCard>
         </section>
 
         <!-- ===== CHARTS GRID ===== -->
@@ -203,24 +185,27 @@
               </button>
             </div>
             <div class="chart-modal-body">
-              <!-- Top 10 Bar -->
-              <div v-if="chartModal === 'top10' && top10BarData.labels.length" class="chart-modal-chart">
+              <!-- Top 10 Bar (key + modalChartReady ensure crisp render at correct size) -->
+              <div v-if="chartModal === 'top10' && modalChartReady && top10BarDataModal.labels.length" class="chart-modal-chart">
                 <BarChart
-                  :chart-data="top10BarData"
+                  :key="'modal-top10'"
+                  :chart-data="top10BarDataModal"
                   :options="top10BarOptionsModal"
                 />
               </div>
               <!-- Pie -->
-              <div v-else-if="chartModal === 'pie' && pieData.labels.length" class="chart-modal-chart">
+              <div v-else-if="chartModal === 'pie' && modalChartReady && pieData.labels.length" class="chart-modal-chart">
                 <PieChart
+                  :key="'modal-pie'"
                   :chart-data="pieData"
                   :options="pieOptionsModal"
                 />
               </div>
               <!-- Stacked Bar -->
-              <div v-else-if="chartModal === 'stacked' && stackedBarData.labels.length" class="chart-modal-chart">
+              <div v-else-if="chartModal === 'stacked' && modalChartReady && stackedBarDataModal.labels.length" class="chart-modal-chart">
                 <BarChart
-                  :chart-data="stackedBarData"
+                  :key="'modal-stacked'"
+                  :chart-data="stackedBarDataModal"
                   :options="stackedBarOptionsModal"
                 />
               </div>
@@ -304,7 +289,7 @@
         <!-- ===== ADDITIONAL METRICS ROW ===== -->
         <section class="extra-metrics">
           <DashboardCard
-            :title="selectedState ? 'Vaccine Demand (Selected State)' : 'Vaccine-wise National Demand'"
+            :title="selectedStates.length > 0 ? (selectedStates.length === 1 ? 'Vaccine Demand (Selected State)' : 'Vaccine Demand (Selected States)') : 'Vaccine-wise National Demand'"
             subtitle="Total demand per vaccine for current view"
           >
             <div class="vaccine-pills">
@@ -361,6 +346,7 @@
 import DashboardCard from './dashboard/DashboardCard.vue'
 import BarChart from './dashboard/BarChart.vue'
 import PieChart from './dashboard/PieChart.vue'
+import clickOutside from '../directives/clickOutside'
 
 // Vaccine color palette (consistent across all charts)
 // Vaccine color palette: FMD=blue, Brucellosis=purple, PPR=green, CSF=amber, LSD=red
@@ -372,19 +358,39 @@ const VACCINE_COLORS = {
   lsd: '#ef4444'
 }
 
+// Abbreviated labels for modal charts (avoids long names breaking mobile). Full name shown in tooltip.
+const STATE_NAME_ABBREV = {
+  'Andaman & Nicobar Islands': 'A. & N. Islands',
+  'Andaman and Nicobar Islands': 'A. & N. Islands',
+  'Dadra & Nagar Haveli': 'D. & N. Haveli',
+  'Dadra and Nagar Haveli': 'D. & N. Haveli',
+  'Dadra & Nagar Haveli and Daman & Diu': 'DNH & Daman & Diu',
+  'Daman & Diu': 'Daman & Diu',
+  'Arunachal Pradesh': 'Arunachal Pr.',
+  'Himachal Pradesh': 'Himachal Pr.',
+  'Jammu & Kashmir': 'J. & Kashmir',
+  'Jammu and Kashmir': 'J. & Kashmir',
+  'Ladakh': 'Ladakh',
+  'Madhya Pradesh': 'M. Pradesh',
+  'Uttar Pradesh': 'U. Pradesh',
+  'West Bengal': 'W. Bengal'
+}
+
 export default {
   name: 'Dashboard',
   components: { DashboardCard, BarChart, PieChart },
+  directives: { clickOutside },
 
   data () {
     return {
-      dataSource: 'form',
       loading: false,
       refreshing: false,
       reports: [],
       states: [],
-      selectedState: '',
-      chartModal: null
+      selectedStates: [],
+      filterPopoverOpen: false,
+      chartModal: null,
+      modalChartReady: false
     }
   },
 
@@ -392,6 +398,16 @@ export default {
     /* ---- State dropdown options ---- */
     stateOptions () {
       return this.states
+    },
+    isAllStatesSelected () {
+      const n = this.selectedStates.length
+      const total = this.stateOptions.length
+      return n === 0 || (total > 0 && n === total)
+    },
+    isSomeStatesSelected () {
+      const n = this.selectedStates.length
+      const total = this.stateOptions.length
+      return n > 0 && n < total
     },
 
     /* ---- State-wise totals: { stateId, stateName, fmd, brucellosis, ppr, csf, lsd, total } ---- */
@@ -415,11 +431,11 @@ export default {
       return Object.values(map)
     },
 
-    /* ---- Filtered state totals (by selected state) ---- */
+    /* ---- Filtered state totals (by selected states; empty = all) ---- */
     filteredStateTotals () {
-      if (!this.selectedState) return this.stateTotals
-      const sid = Number(this.selectedState)
-      return this.stateTotals.filter(s => Number(s.stateId) === sid)
+      if (!this.selectedStates || this.selectedStates.length === 0) return this.stateTotals
+      const ids = this.selectedStates.map(id => Number(id))
+      return this.stateTotals.filter(s => ids.includes(Number(s.stateId)))
     },
 
     /* ---- Sorted by total desc ---- */
@@ -544,6 +560,22 @@ export default {
         }]
       }
     },
+    /* -- Modal: same chart data but abbreviated labels (avoids long names breaking mobile). Tooltip shows full name. -- */
+    top10BarDataModal () {
+      const rows = this.top10States
+      return {
+        labels: rows.map(r => this.abbreviateStateName(r.stateName)),
+        datasets: [{
+          label: 'Total Demand',
+          data: rows.map(r => r.total),
+          backgroundColor: '#3b82f6',
+          borderColor: '#2563eb',
+          borderWidth: 1,
+          borderRadius: 4,
+          barPercentage: 0.7
+        }]
+      }
+    },
     top10BarOptions () {
       return {
         responsive: true,
@@ -631,10 +663,48 @@ export default {
 
     /* -- Stacked bar chart (breakdown by state) -- */
     stackedBarData () {
-      // Show top 10 (or filtered) states stacked by vaccine
       const rows = this.top10States
       return {
         labels: rows.map(r => r.stateName),
+        datasets: [
+          {
+            label: 'FMD',
+            data: rows.map(r => r.fmd),
+            backgroundColor: VACCINE_COLORS.fmd,
+            borderWidth: 0
+          },
+          {
+            label: 'Brucellosis',
+            data: rows.map(r => r.brucellosis),
+            backgroundColor: VACCINE_COLORS.brucellosis,
+            borderWidth: 0
+          },
+          {
+            label: 'PPR',
+            data: rows.map(r => r.ppr),
+            backgroundColor: VACCINE_COLORS.ppr,
+            borderWidth: 0
+          },
+          {
+            label: 'CSF',
+            data: rows.map(r => r.csf),
+            backgroundColor: VACCINE_COLORS.csf,
+            borderWidth: 0
+          },
+          {
+            label: 'LSD',
+            data: rows.map(r => r.lsd),
+            backgroundColor: VACCINE_COLORS.lsd,
+            borderWidth: 0
+          }
+        ]
+      }
+    },
+    /* -- Modal: same stacked data but abbreviated labels. Tooltip shows full state name. -- */
+    stackedBarDataModal () {
+      const rows = this.top10States
+      return {
+        labels: rows.map(r => this.abbreviateStateName(r.stateName)),
         datasets: [
           {
             label: 'FMD',
@@ -724,19 +794,26 @@ export default {
       return 'Chart'
     },
     top10BarOptionsModal () {
+      const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 2) : 2
       return {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: dpr,
         layout: { padding: { top: 12, right: 16, bottom: 32, left: 12 } },
         legend: { display: false },
         tooltips: {
           backgroundColor: 'rgba(30,41,59,0.95)',
-          titleFontSize: 14,
-          bodyFontSize: 13,
+          titleFontSize: 15,
+          bodyFontSize: 14,
           titleFontColor: '#fff',
           bodyFontColor: '#e2e8f0',
           cornerRadius: 8,
           callbacks: {
+            title: (tooltipItems, data) => {
+              const idx = tooltipItems[0] && tooltipItems[0].index
+              const state = this.top10States[idx]
+              return state && state.stateName ? [state.stateName] : (data.labels && data.labels[idx] ? [data.labels[idx]] : [])
+            },
             label: function (item) {
               return 'Demand: ' + Number(item.yLabel).toLocaleString()
             }
@@ -745,13 +822,13 @@ export default {
         scales: {
           xAxes: [{
             gridLines: { display: false },
-            ticks: { fontColor: '#64748b', fontSize: 16, maxRotation: 45, minRotation: 25 }
+            ticks: { fontColor: '#475569', fontSize: 20, maxRotation: 45, minRotation: 25 }
           }],
           yAxes: [{
-            gridLines: { color: '#f1f5f9', zeroLineColor: '#e2e8f0' },
+            gridLines: { color: '#e2e8f0', zeroLineColor: '#cbd5e1' },
             ticks: {
-              fontColor: '#64748b',
-              fontSize: 16,
+              fontColor: '#475569',
+              fontSize: 20,
               beginAtZero: true,
               callback: function (v) {
                 if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
@@ -765,17 +842,19 @@ export default {
       }
     },
     pieOptionsModal () {
+      const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 2) : 2
       return {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: dpr,
         layout: { padding: { top: 16, right: 16, bottom: 12, left: 16 } },
         legend: {
           position: 'bottom',
-          labels: { fontColor: '#475569', fontSize: 18, padding: 20, usePointStyle: true }
+          labels: { fontColor: '#475569', fontSize: 22, padding: 24, usePointStyle: true }
         },
         tooltips: {
           backgroundColor: 'rgba(30,41,59,0.95)',
-          titleFontSize: 14,
+          titleFontSize: 15,
           bodyFontSize: 14,
           titleFontColor: '#fff',
           bodyFontColor: '#e2e8f0',
@@ -792,23 +871,30 @@ export default {
       }
     },
     stackedBarOptionsModal () {
+      const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 2) : 2
       return {
         responsive: true,
         maintainAspectRatio: false,
+        devicePixelRatio: dpr,
         legend: {
           position: 'bottom',
-          labels: { fontColor: '#475569', fontSize: 18, padding: 20, usePointStyle: true }
+          labels: { fontColor: '#475569', fontSize: 22, padding: 24, usePointStyle: true }
         },
         tooltips: {
           mode: 'index',
           intersect: false,
-          titleFontSize: 14,
-          bodyFontSize: 13,
+          titleFontSize: 15,
+          bodyFontSize: 14,
           backgroundColor: 'rgba(30,41,59,0.95)',
           titleFontColor: '#fff',
           bodyFontColor: '#e2e8f0',
           cornerRadius: 8,
           callbacks: {
+            title: (tooltipItems, data) => {
+              const idx = tooltipItems[0] && tooltipItems[0].index
+              const state = this.top10States[idx]
+              return state && state.stateName ? [state.stateName] : (data.labels && data.labels[idx] ? [data.labels[idx]] : [])
+            },
             label: function (item, data) {
               var label = data.datasets[item.datasetIndex].label || ''
               return label + ': ' + Number(item.yLabel).toLocaleString()
@@ -819,14 +905,14 @@ export default {
           xAxes: [{
             stacked: true,
             gridLines: { display: false },
-            ticks: { fontColor: '#64748b', fontSize: 16, maxRotation: 45, minRotation: 25 }
+            ticks: { fontColor: '#475569', fontSize: 20, maxRotation: 45, minRotation: 25 }
           }],
           yAxes: [{
             stacked: true,
-            gridLines: { color: '#f1f5f9', zeroLineColor: '#e2e8f0' },
+            gridLines: { color: '#e2e8f0', zeroLineColor: '#cbd5e1' },
             ticks: {
-              fontColor: '#64748b',
-              fontSize: 16,
+              fontColor: '#475569',
+              fontSize: 20,
               beginAtZero: true,
               callback: function (v) {
                 if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
@@ -842,11 +928,18 @@ export default {
   },
 
   watch: {
-    chartModal (isOpen) {
-      if (isOpen) {
+    chartModal (val) {
+      if (val) {
         document.body.style.overflow = 'hidden'
+        this.modalChartReady = false
+        this.$nextTick(() => {
+          requestAnimationFrame(() => {
+            this.modalChartReady = true
+          })
+        })
       } else {
         document.body.style.overflow = ''
+        this.modalChartReady = false
       }
     }
   },
@@ -856,13 +949,24 @@ export default {
       if (e.key === 'Escape' && this.chartModal) this.closeChartModal()
     }
     document.addEventListener('keydown', this._onEscape)
+    this.$root.$on('app-refresh', this.handleAppRefresh)
   },
   beforeDestroy () {
     document.body.style.overflow = ''
     document.removeEventListener('keydown', this._onEscape)
+    this.$root.$off('app-refresh', this.handleAppRefresh)
   },
 
   methods: {
+    /* Abbreviate long state names for modal charts (axis labels). Full name shown in tooltip on bar hover. */
+    abbreviateStateName (name) {
+      if (!name || typeof name !== 'string') return name || ''
+      const trimmed = name.trim()
+      if (STATE_NAME_ABBREV[trimmed]) return STATE_NAME_ABBREV[trimmed]
+      if (trimmed.length <= 14) return trimmed
+      return trimmed.slice(0, 12) + '..'
+    },
+
     /* ---- Formatting helpers ---- */
     formatMillions (val) {
       if (val === null || val === undefined || isNaN(val)) return '0'
@@ -889,6 +993,21 @@ export default {
     closeChartModal () {
       this.chartModal = null
     },
+    closeFilterPopover () {
+      this.filterPopoverOpen = false
+    },
+    onAllStatesChange (e) {
+      this.selectedStates = e.target.checked ? [] : this.stateOptions.map(s => Number(s.id))
+    },
+    onStateToggle (stateId) {
+      const id = Number(stateId)
+      const idx = this.selectedStates.indexOf(id)
+      if (idx === -1) {
+        this.selectedStates = [...this.selectedStates, id]
+      } else {
+        this.selectedStates = this.selectedStates.filter(x => x !== id)
+      }
+    },
 
     /* ---- Data fetching ---- */
     fetchData () {
@@ -907,18 +1026,24 @@ export default {
       })
     },
 
+    handleAppRefresh () {
+      this.refreshData()
+    },
     refreshData () {
       this.refreshing = true
+      this.$root.$emit('app-refreshing', true)
       this.$http.secured.post('/reports/refresh')
         .then(() => {
           if (this.$toast) this.$toast.success('Data refreshed successfully')
           this.fetchData()
           this.refreshing = false
+          this.$root.$emit('app-refreshing', false)
         })
         .catch(err => {
           console.error('Refresh error:', err)
           if (this.$toast) this.$toast.error('Failed to refresh data')
           this.refreshing = false
+          this.$root.$emit('app-refreshing', false)
         })
     }
   }
@@ -949,198 +1074,174 @@ export default {
 }
 
 /* ========================== STICKY HEADER ========================== */
-.dash-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: linear-gradient(135deg, #1e3a5f 0%, #1a56a0 50%, #2563eb 100%);
-  color: #fff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-}
-
-.dash-header-inner {
-  width: 100%;
-  max-width: 100%;
-  padding: 16px 24px;
+/* Title row: heading left, filter button right */
+.dash-title-row {
   display: flex;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
-  box-sizing: border-box;
 }
 
-.dash-header-left {
-  flex: 0 0 auto;
+.dash-title-left {
+  min-width: 0;
 }
 
-.dash-title {
+.dash-page-title {
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  margin: 0;
+  color: #1e293b;
+  margin: 0 0 4px;
   line-height: 1.2;
 }
 
-.dash-subtitle {
-  font-size: 0.82rem;
-  opacity: 0.8;
-  margin: 2px 0 0;
+.dash-page-subtitle {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0;
   font-weight: 400;
 }
 
-.dash-header-center {
-  flex: 1;
-  display: flex;
-  justify-content: center;
+/* Filter button (right side of title row) */
+.dash-filter-wrap {
+  position: relative;
+  flex-shrink: 0;
 }
 
-/* View toggle */
-.view-toggle {
-  display: inline-flex;
-  background: rgba(255,255,255,0.15);
-  border-radius: 10px;
-  padding: 3px;
-  backdrop-filter: blur(4px);
-}
-
-.toggle-btn {
-  padding: 8px 20px;
-  border: none;
-  background: transparent;
-  color: rgba(255,255,255,0.8);
-  font-size: 0.85rem;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.toggle-btn.active {
-  background: #fff;
-  color: #1e3a5f;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-}
-
-.toggle-btn:not(.active):hover {
-  background: rgba(255,255,255,0.1);
-  color: #fff;
-}
-
-.dash-header-right {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-btn {
+.dash-filter-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 10px 16px;
+  border: 1.5px solid #e2e8f0;
   border-radius: 10px;
+  background: #fff;
+  color: #475569;
   font-size: 0.875rem;
   font-weight: 600;
-  border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.dash-filter-btn:hover {
+  border-color: #3b82f6;
+  color: #1e40af;
+  background: #f8fafc;
+}
+.dash-filter-btn.active {
+  border-color: #3b82f6;
+  color: #1e40af;
+  background: #eff6ff;
+}
+.dash-filter-icon {
+  width: 20px;
+  height: 20px;
+}
+.dash-filter-label {
+  font-variant-numeric: tabular-nums;
 }
 
-.header-btn-refresh {
-  background: rgba(255,255,255,0.95);
-  color: #1e3a5f;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.header-btn-refresh:hover:not(:disabled) {
+/* Filter popover (multi-select below button) */
+.dash-filter-popover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  min-width: 260px;
+  max-width: 320px;
+  max-height: 70vh;
+  padding: 12px 0;
   background: #fff;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  transform: translateY(-1px);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
 }
-
-.header-btn-refresh:disabled {
-  opacity: 0.8;
-  cursor: not-allowed;
+.filter-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 8px;
 }
-
-.btn-icon {
-  font-size: 1rem;
-  display: inline-block;
+.filter-popover-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-
-.excel-upload-group {
+.filter-popover-clear {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #3b82f6;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.filter-popover-clear:hover {
+  background: #eff6ff;
+}
+.filter-popover-all {
+  padding: 8px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.filter-popover-list {
+  overflow-y: auto;
+  max-height: 50vh;
+  padding: 8px 0;
+}
+.filter-checkbox-label {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.header-select {
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,0.4);
-  background: rgba(255,255,255,0.15);
-  color: #fff;
+  padding: 8px 16px;
+  margin: 0;
   font-size: 0.875rem;
-  min-width: 160px;
-  cursor: pointer;
-}
-
-.header-btn-upload {
-  background: rgba(255,255,255,0.9);
-  color: #1e3a5f;
-}
-
-.header-btn-upload:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* ========================== EXCEL PLACEHOLDER ========================== */
-.excel-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: calc(100vh - 120px);
-  padding: 40px;
-}
-
-.placeholder-card {
-  text-align: center;
-  background: #fff;
-  border-radius: 20px;
-  padding: 60px 80px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
-  border: 1px solid #e2e8f0;
-}
-
-.placeholder-icon {
-  font-size: 4rem;
-  margin-bottom: 16px;
-}
-
-.placeholder-card h2 {
   color: #1e293b;
-  font-size: 1.5rem;
-  margin-bottom: 12px;
+  cursor: pointer;
+  transition: background 0.1s;
 }
-
-.placeholder-card p {
+.filter-checkbox-label:hover {
+  background: #f1f5f9;
+}
+.filter-checkbox-label input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+.filter-checkbox-label span {
+  flex: 1;
+  min-width: 0;
+}
+.filter-popover-summary {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 0.8rem;
   color: #64748b;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  margin-bottom: 20px;
+  border-top: 1px solid #e2e8f0;
 }
 
-.placeholder-badge {
-  display: inline-block;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  color: #fff;
-  padding: 6px 20px;
-  border-radius: 20px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+/* Popover transition */
+.filter-popover-enter-active,
+.filter-popover-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.filter-popover-enter,
+.filter-popover-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 /* ========================== MAIN CONTENT ========================== */
@@ -1191,11 +1292,9 @@ export default {
 }
 
 .kpi-card {
-  background: #fff;
   border-radius: 16px;
   padding: 22px 24px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
-  border: 1px solid #e8ecf0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.06);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   position: relative;
   overflow: hidden;
@@ -1210,14 +1309,33 @@ export default {
   height: 4px;
 }
 
-.kpi-blue::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-.kpi-green::before { background: linear-gradient(90deg, #10b981, #34d399); }
-.kpi-orange::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-.kpi-purple::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.kpi-blue {
+  background: linear-gradient(145deg, #93c5fd 0%, #bfdbfe 45%, #7dd3fc 100%);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.kpi-blue::before { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+
+.kpi-purple {
+  background: linear-gradient(145deg, #c4b5fd 0%, #ddd6fe 45%, #a78bfa 100%);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+.kpi-purple::before { background: linear-gradient(90deg, #7c3aed, #8b5cf6); }
+
+.kpi-green {
+  background: linear-gradient(145deg, #6ee7b7 0%, #a7f3d0 45%, #34d399 100%);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.kpi-green::before { background: linear-gradient(90deg, #059669, #10b981); }
+
+.kpi-orange {
+  background: linear-gradient(145deg, #fdba74 0%, #fed7aa 45%, #fb923c 100%);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+.kpi-orange::before { background: linear-gradient(90deg, #ea580c, #f59e0b); }
 
 .kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.06);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12), 0 10px 40px rgba(0,0,0,0.08);
 }
 
 .kpi-top {
@@ -1230,13 +1348,14 @@ export default {
 .kpi-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #64748b;
+  color: #334155;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .kpi-trend {
   font-size: 1.3rem;
+  opacity: 0.9;
 }
 
 .kpi-value {
@@ -1249,70 +1368,9 @@ export default {
 
 .kpi-unit {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: #475569;
   margin-top: 2px;
   font-weight: 500;
-}
-
-/* ========================== FILTERS ========================== */
-.filters-section {
-  margin-bottom: 24px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.filters-row {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  align-items: flex-end;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.filter-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.filter-select,
-.filter-input {
-  padding: 10px 14px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 0.88rem;
-  color: #1e293b;
-  background: #fff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  outline: none;
-}
-
-.filter-select:focus,
-.filter-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-}
-
-.filter-select {
-  cursor: pointer;
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
-}
-
-.filter-input {
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
 }
 
 /* ========================== CHARTS GRID ========================== */
@@ -1396,7 +1454,8 @@ export default {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1411,9 +1470,13 @@ export default {
 }
 
 .chart-modal-box {
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  background: linear-gradient(165deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+  border-radius: 20px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.03),
+    0 4px 6px -1px rgba(0, 0, 0, 0.06),
+    0 20px 50px -12px rgba(0, 0, 0, 0.15);
   max-width: 95vw;
   width: 100%;
   max-height: calc(100vh - 48px);
@@ -1425,7 +1488,7 @@ export default {
 @keyframes chartModalSlideIn {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -1437,37 +1500,43 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.8);
   flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 20px 20px 0 0;
 }
 
 .chart-modal-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #1e293b;
+  color: #0f172a;
+  letter-spacing: -0.02em;
 }
 
 .chart-modal-close {
   width: 44px;
   height: 44px;
   border: none;
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.9);
   color: #475569;
   font-size: 1.75rem;
   line-height: 1;
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .chart-modal-close:hover {
-  background: #e2e8f0;
+  background: #fff;
   color: #1e293b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .chart-modal-close:focus {
@@ -1488,6 +1557,17 @@ export default {
   width: 100%;
   height: 65vh;
   min-height: 400px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+    0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.chart-modal-chart canvas {
+  display: block;
 }
 
 @media (max-width: 768px) {
@@ -1734,12 +1814,6 @@ export default {
   .metrics-row {
     grid-template-columns: 1fr 1fr;
   }
-  .dash-header-inner {
-    flex-direction: column;
-    text-align: center;
-    gap: 12px;
-    padding: 14px 16px;
-  }
   .dash-content {
     padding: 16px;
   }
@@ -1751,14 +1825,6 @@ export default {
   }
   .dash-content {
     padding: 12px 16px 32px;
-  }
-  .filters-row {
-    flex-direction: column;
-  }
-  .filter-select,
-  .filter-input {
-    min-width: 0;
-    width: 100%;
   }
   .vaccine-pills {
     flex-direction: column;

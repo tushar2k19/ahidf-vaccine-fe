@@ -193,6 +193,10 @@ export default {
   mounted() {
     this.fetchStates()
     this.fetchReports()
+    this.$root.$on('app-refresh', this.handleAppRefresh)
+  },
+  beforeDestroy() {
+    this.$root.$off('app-refresh', this.handleAppRefresh)
   },
   methods: {
     formatNumber(val) {
@@ -223,18 +227,24 @@ export default {
           this.$toast.error('Failed to load reports')
         })
     },
+    handleAppRefresh() {
+      this.refreshData()
+    },
     refreshData() {
       this.loading = true
+      this.$root.$emit('app-refreshing', true)
       this.$http.secured.post('/reports/refresh')
         .then(() => {
           this.$toast.success('Data refreshed successfully')
           this.fetchReports()
           this.loading = false
+          this.$root.$emit('app-refreshing', false)
         })
         .catch(err => {
           console.error(err)
           this.$toast.error('Failed to refresh data')
           this.loading = false
+          this.$root.$emit('app-refreshing', false)
         })
     },
     downloadExcel() {
